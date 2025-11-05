@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rambler</title>
+<style>
+:root {
+  --bg-color:#f6f6f6;
+  --card-color:#fff;
+  --header-color:#fff;
+  --text-color:#111;
+  --button-bg:#ccc;
+  --button-hover:#bbb;
+  --upvote:#ff4500;
+  --downvote:#7193ff;
+}
+body{margin:0;font-family:Segoe UI, sans-serif;background:var(--bg-color);color:var(--text-color);}
+header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:1rem 2rem;background:var(--header-color);box-shadow:0 2px 4px rgba(0,0,0,0.1);}
+header h1{margin:0;font-size:1.8rem;}
+.menu{position:relative;}
+.menu button{background:none;border:none;font-size:1.2rem;cursor:pointer;color:black;}
+.menu-content{display:none;position:absolute;right:0;top:30px;background:var(--card-color);border-radius:10px;box-shadow:0 4px 6px rgba(0,0,0,0.1);}
+.menu-content button{display:block;width:100%;text-align:left;border:none;background:var(--card-color);padding:0.5rem 1rem;cursor:pointer;color:black;}
+.menu-content button:hover{background:#eee;}
+main{max-width:900px;margin:2rem auto;padding:0 1rem;}
+.new-post{background:var(--card-color);padding:1rem 1.5rem;margin-bottom:2rem;border-radius:15px;box-shadow:0 4px 8px rgba(0,0,0,0.05);}
+.new-post textarea,.new-post input{width:100%;padding:0.5rem;margin-bottom:0.5rem;border-radius:10px;border:1px solid #ccc;background:var(--card-color);color:var(--text-color);}
+.new-post button{padding:0.5rem 1rem;border:none;border-radius:10px;background:var(--button-bg);cursor:pointer;transition:0.2s;}
+.new-post button:hover{background:var(--button-hover);}
+.post{display:flex;margin-bottom:1rem;background:var(--card-color);border-radius:15px;box-shadow:0 2px 6px rgba(0,0,0,0.05);}
+.votes{width:40px;display:flex;flex-direction:column;align-items:center;padding:10px;font-weight:bold;}
+.votes button{border:none;background:none;font-size:1.2rem;cursor:pointer;margin:2px 0;}
+.votes span{margin:2px 0;}
+.post-content{padding:1rem;flex:1;}
+.post-content h2{margin:0 0 0.5rem 0;font-size:1.2rem;}
+.post-content img{max-width:100%;border-radius:10px;margin:0.5rem 0;}
+.reply-input{display:none;margin-top:5px;width:calc(100%-10px);padding:5px;border-radius:8px;border:1px solid #ccc;background:var(--card-color);color:var(--text-color);}
+.meta{font-size:0.85rem;color:#555;margin-top:5px;display:flex;gap:10px;align-items:center;}
+.meta button{border:none;background:var(--button-bg);padding:2px 6px;border-radius:5px;cursor:pointer;}
+.meta button:hover{background:var(--button-hover);}
+.buddy{position:fixed;bottom:10px;left:10px;width:120px;cursor:pointer;z-index:100;transition:0.2s;}
+.buddy:hover{opacity:0.7;}
+#easterEgg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);max-width:80%;max-height:80%;display:none;z-index:1000;border:5px solid #fff;border-radius:15px;box-shadow:0 0 20px rgba(0,0,0,0.5);}
+.folders-section,.chat-section,.admin-section{margin-top:2rem;background:var(--card-color);padding:1rem 1.5rem;border-radius:15px;box-shadow:0 4px 8px rgba(0,0,0,0.05);}
+.folder{background:#eee;padding:0.5rem;margin:0.3rem 0;border-radius:10px;}
+.chat-box{height:200px;overflow:auto;border:1px solid #ccc;padding:5px;border-radius:10px;background:rgba(0,0,0,0.02);margin-bottom:5px;}
+.admin-section{display:none;}
+.swear-toggle{display:inline-block;margin-left:10px;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Rambler</h1>
+<div class="menu">
+<button onclick="toggleMenu()">☰</button>
+<div class="menu-content" id="menuContent">
+<button onclick="showSection('chat')">Chatroulette</button>
+<button onclick="showSection('folders')">Self Notes</button>
+<button onclick="adminLogin()">Admin Login</button>
+</div>
+</div>
+</header>
+
+<main>
+<section class="new-post">
+<h2>New Ramble</h2>
+<input type="text" id="rambleTitle" placeholder="Title (optional)">
+<textarea id="rambleInput" placeholder="Write your ramble (max 100 words)"></textarea>
+<label class="swear-toggle"><input type="checkbox" id="swearToggle"> Show Swears</label>
+<input type="file" id="imageInput" accept="image/*">
+<button onclick="addRamble()">Post</button>
+</section>
+
+<section id="posts"></section>
+
+<section class="folders-section" id="foldersSection" style="display:none;">
+<h2>Self Notes</h2>
+<input type="text" id="folderInput" placeholder="Write a note...">
+<button onclick="addFolder()">Add Note</button>
+<div id="folderContainer"></div>
+</section>
+
+<section class="chat-section" id="chatSection" style="display:none;">
+<h2>Anonymous Chat</h2>
+<div class="chat-box" id="chatBox">Looking for people...</div>
+<input type="text" id="chatInput" placeholder="Say something...">
+<button onclick="sendMessage()">Send</button>
+<button onclick="skipChat()">Skip</button>
+<button onclick="reportChat()">Report Chat</button>
+</section>
+
+<section class="admin-section" id="adminPanel">
+<h2>Admin Panel (Reports)</h2>
+<div id="reportContainer"></div>
+</section>
+
+<img id="buddy" class="buddy">
+<img id="easterEgg">
+
+<!-- Background Jazz -->
+<audio id="bgJazz" autoplay loop>
+  <source src="https://cdn.pixabay.com/download/audio/2023/04/25/audio_8b521d51f0.mp3?filename=jazz-background-11231.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ---------------- Menu ---------------- */
+function toggleMenu(){ const menu=document.getElementById('menuContent'); menu.style.display=menu.style.display==='block'?'none':'block';}
+function showSection(section){
+document.getElementById('chatSection').style.display='none';
+document.getElementById('foldersSection').style.display='none';
+if(section==='chat') document.getElementById('chatSection').style.display='block';
+if(section==='folders') document.getElementById('foldersSection').style.display='block';
+}
+
+/* ---------------- Background Jazz ---------------- */
+const jazz=document.getElementById('bgJazz'); jazz.volume=0.1; jazz.play().catch(()=>{});
+
+/* ---------------- Color Schemes ---------------- */
+let colorSchemes=[
+{bg:'#f6f6f6', card:'#fff', header:'#fff', text:'#111', button:'#ccc', hover:'#bbb'},
+{bg:'#e0f7fa', card:'#fff', header:'#b2ebf2', text:'#222', button:'#4dd0e1', hover:'#26c6da'},
+{bg:'#e8f5e9', card:'#fff', header:'#c8e6c9', text:'#222', button:'#66bb6a', hover:'#43a047'},
+{bg:'#efebe9', card:'#fff', header:'#d7ccc8', text:'#222', button:'#8d6e63', hover:'#6d4c41'},
+{bg:'#fffde7', card:'#fff', header:'#fff9c4', text:'#222', button:'#fff176', hover:'#ffee58'},
+{bg:'#fce4ec', card:'#fff', header:'#f8bbd0', text:'#222', button:'#f06292', hover:'#ec407a'}];
+let currentScheme=0;
+document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='v'){ currentScheme=(currentScheme+1)%colorSchemes.length; const s=colorSchemes[currentScheme]; document.documentElement.style.setProperty('--bg-color',s.bg);document.documentElement.style.setProperty('--card-color',s.card);document.documentElement.style.setProperty('--header-color',s.header);document.documentElement.style.setProperty('--text-color',s.text);document.documentElement.style.setProperty('--button-bg',s.button);document.documentElement.style.setProperty('--button-hover',s.hover);}});
+
+/* ---------------- Variables ---------------- */
+let postsEl=document.getElementById('posts'), lastPostTime=0,reports=[],chatPartner=null,chatHistory=[],buddyClicks=0;
+const buddy=document.getElementById('buddy');
+
+/* ---------------- Chiikawa Buddy ---------------- */
+function loadBuddy(){
+  if(Math.random()<0.1){ buddy.src='https://media.tenor.com/5CgfDZqRmHsAAAAj/chiikawa.gif'; }
+  else buddy.src='https://crystalpng.com/wp-content/uploads/2025/05/chiikawa-cartoon-png.png';
+}
+buddy.addEventListener('click',()=>{
+  buddyClicks++;
+  buddy.style.transform='translateX(-10px)';
+  setTimeout(()=>{buddy.style.transform='translateX(10px)';},100);
+  setTimeout(()=>{buddy.style.transform='translateX(0)';},200);
+  if(buddyClicks>=10){ buddy.style.display='none'; alert('Chiikawa disappeared!'); }
+});
+loadBuddy();
+
+/* ---------------- Posts ---------------- */
+function censorText(text){ const mild=['damn','shit','fuck']; mild.forEach(w=>text=text.replace(new RegExp(w,'gi'),'****')); return text;}
+function addRamble(){
+const now=Date.now();
+if(now-lastPostTime<180000){ alert('Wait 3 minutes'); return;}
+let title=document.getElementById('rambleTitle').value.trim()||'Ramble';
+let text=document.getElementById('rambleInput').value.trim();
+if(text.split(' ').length>100){ alert('Max 100 words'); return;}
+text=censorText(text); lastPostTime=now;
+let imgInput=document.getElementById('imageInput'); let imgFile=imgInput.files[0]; let imgURL='';
+if(imgFile){ imgURL=URL.createObjectURL(imgFile); if(Math.random()<0.05){ alert('Image blocked for 1 week'); return; } }
+const div=createPostDiv(title,text,imgURL,true);
+postsEl.prepend(div); document.getElementById('rambleInput').value=''; document.getElementById('rambleTitle').value=''; imgInput.value='';
+}
+function createPostDiv(title,text,img='',isOwn=false){
+const div=document.createElement('div'); div.className='post';
+div.innerHTML=`<div class="votes"><button onclick="upvote(this)">▲</button><span>0</span><button onclick="downvote(this)">▼</button><span>0</span></div>
+<div class="post-content"><span class="three-dots">⋮</span><h2>${title}</h2>${img?'<img src="'+img+'">':''}<p>${text}</p><div class="meta"><button class='replyBtn'>Reply</button></div></div>`;
+const replyBtn=div.querySelector('.replyBtn'); const replyInput=document.createElement('input');
+replyInput.className='reply-input'; replyInput.placeholder='Reply...'; div.querySelector('.post-content').appendChild(replyInput);
+replyBtn.addEventListener('click',()=>{ replyInput.style.display=replyInput.style.display==='none'?'block':'none'; });
+replyInput.addEventListener('keypress',e=>{ if(e.key==='Enter'){ const r=document.createElement('div'); r.style.marginLeft='20px'; r.textContent='Reply: '+replyInput.value; div.appendChild(r); replyInput.value=''; }});
+const dots=div.querySelector('.three-dots'); dots.addEventListener('click',()=>{ const menu=document.createElement('div'); menu.style.position='absolute'; menu.style.top='25px'; menu.style.right='10px'; menu.style.background='#fff'; menu.style.borderRadius='10px'; menu.style.boxShadow='0 4px 6px rgba(0,0,0,0.1)'; menu.style.padding='5px';
+if(isOwn){ const del=document.createElement('div'); del.textContent='Delete'; del.style.cursor='pointer'; del.onclick=()=>{div.remove(); menu.remove();}; menu.appendChild(del);}
+else{ const rep=document.createElement('div'); rep.textContent='Report'; rep.style.cursor='pointer'; rep.onclick=()=>{reports.push({title,text,img,type:'post'}); alert('Reported!'); updateAdminPanel(); menu.remove();}; menu.appendChild(rep);}
+div.appendChild(menu); });
+return div;
+}
+function upvote(btn){ const span=btn.nextElementSibling; span.textContent=parseInt(span.textContent)+1; }
+function downvote(btn){ const span=btn.nextElementSibling; span.textContent=parseInt(span.textContent)+1; }
+
+/* ---------------- Folders ---------------- */
+function addFolder(){ const val=document.getElementById('folderInput').value.trim(); if(!val) return; const f=document.createElement('div'); f.className='folder'; f.textContent=val; document.getElementById('folderContainer').appendChild(f); document.getElementById('folderInput').value='';}
+
+/* ---------------- Chat Placeholder ---------------- */
+function sendMessage(){ if(!chatPartner){ document.getElementById('chatBox').textContent='Looking for people...'; return;} const msg=document.getElementById('chatInput').value.trim(); if(!msg) return; chatHistory.push('You: '+msg); document.getElementById('chatBox').innerHTML=chatHistory.join('<br>'); document.getElementById('chatInput').value='';}
+function skipChat(){ chatPartner=null; chatHistory=[]; document.getElementById('chatBox').textContent='Looking for people...';}
+function reportChat(){ if(!chatPartner){ alert('No chat to report'); return;} reports.push({title:'Anonymous Chat', text:chatHistory.join('\n'), type:'chat'}); alert('Chat reported!'); skipChat();}
+
+/* ---------------- Admin ---------------- */
+function adminLogin(){ let pw=prompt('Enter admin password:'); if(pw==='YOpearlyWEITHlifexoxo38#0+@'){ document.getElementById('adminPanel').style.display='block'; updateAdminPanel(); }else{ alert('Wrong password');}}
+function updateAdminPanel(){ const c=document.getElementById('reportContainer'); c.innerHTML=''; reports.forEach((r,i)=>{ const d=document.createElement('div'); d.style.border='1px solid #ccc'; d.style.margin='5px'; d.style.padding='5px'; d.innerHTML=`<strong>Type:</strong> ${r.type} <br> <strong>Title/Text:</strong> ${r.title || ''} ${r.text}<br> <strong>Image:</strong> ${r.img?'<img src="'+r.img+'" style="max-width:100px">':''} <br> <button onclick="reports.splice(${i},1); updateAdminPanel();">Delete Report</button>`; c.appendChild(d);});}
+
+/* ---------------- Easter Egg ---------------- */
+let ctrlZCount=0; document.addEventListener('keydown',e=>{ if(e.ctrlKey && e.key==='z'){ ctrlZCount++; if(ctrlZCount>=5){ triggerEasterEgg(); ctrlZCount=0; } }});
+function triggerEasterEgg(){ const egg=document.getElementById('easterEgg'); let rand=Math.random(); if(rand<0.1) egg.src='https://static.wikia.nocookie.net/silly-cat/images/6/61/Criminal_Cat.png/revision/latest/smart/width/386/height/259?cb=20231003193211'; else if(rand<0.100001) egg.src='https://media.tenor.com/_dlfHbU0SAIAAAAM/cat.gif'; else if(rand<0.0000000001) egg.src='https://media.tenor.com/n9xP030x--IAAAAM/cat-evil-smile.gif'; else egg.src='https://i.imgur.com/83s5iu2_d.webp?maxwidth=520&shape=thumb&fidelity=high'; egg.style.display='block'; setTimeout(()=>{egg.style.display='none';},3000);}
+</script>
+</body>
+</html>
